@@ -1,0 +1,12 @@
+services:
+  yt-skill:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: yt-skill:latest
+    environment:
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+    volumes:
+      - ./:/work
+    working_dir: /work
+    entrypoint: ["node", "/app/src/cli.js"]

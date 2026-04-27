@@ -1,0 +1,6 @@
+.env
+node_modules/
+output/
+skill*.md
+*.tgz
+npm-debug.log

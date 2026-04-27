@@ -1,0 +1,17 @@
+{
+  "name": "yt-skill",
+  "version": "1.0.0",
+  "description": "CLI that converts YouTube tutorials into structured markdown skill files",
+  "type": "commonjs",
+  "bin": {
+    "yt-skill": "src/cli.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/cli.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
