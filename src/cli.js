@@ -9,6 +9,8 @@ const { renderObsidianNote } = require("./renderers/obsidian");
 const { renderSkillMd, renderSkillReference } = require("./renderers/skill");
 const { resolveSkillWritePaths } = require("./skill-path");
 const { writeInboxStub } = require("./inbox-stub");
+const { assertPreflight, PreflightError } = require("./preflight");
+const { resolveSkillBaseDir } = require("./skill-path");
 const {
   buildObsidianPlan,
   buildOutputPlan,
@@ -194,6 +196,9 @@ function parseArgs(argv) {
 }
 
 function toUserMessage(error) {
+  if (error instanceof PreflightError) {
+    return `Preflight failed. ${error.message}`;
+  }
   if (error instanceof OutputError) {
     return error.message;
   }
@@ -336,9 +341,20 @@ async function main() {
       process.stderr.write("[yt-skill] Warning: bare `yt-skill <url>` is deprecated; use `yt-skill ingest content <url>`.\n");
     }
 
+    // Preflight runs before the pipeline so a misconfigured invocation fails
+    // without first spending a transcript fetch and an LLM call.
+    const skillBaseDir = await resolveSkillBaseDir({
+      out: options.out,
+      global: options.global,
+      project: options.project
+    });
+    const { config } = await assertPreflight(options.command, options, {
+      skillDir: skillBaseDir
+    });
+
     const pipeline = await runPipeline(url, options, logger);
-    const vaultDir = await resolveVaultDir(options.vault);
-    const artifactsDir = await resolveArtifactsDir(vaultDir);
+    const vaultDir = config.vaultDir || await resolveVaultDir(options.vault);
+    const artifactsDir = config.artifactDir || await resolveArtifactsDir(vaultDir);
 
     let contentResult = null;
     let skillResult = null;
