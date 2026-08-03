@@ -1,5 +1,8 @@
 # Secrets — never commit. Use .env.example as the tracked template.
+# Broad match so .env.bak / .env.local / .env.prod can never slip through.
 .env
+.env.*
+!.env.example
 
 node_modules/
 *.tgz
