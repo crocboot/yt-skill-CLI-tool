@@ -1,6 +1,6 @@
 const DEFAULT_OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const DEFAULT_MODEL = "nvidia/nemotron-3-super";
-const FALLBACK_MODEL = "openrouter/free";
+const DEFAULT_MODEL = "openai/gpt-oss-20b:free";
+const FALLBACK_MODEL = "nvidia/nemotron-3-super-120b-a12b:free";
 const { createSemanticChunks, toTimeLabel, validateSkillModel } = require("./parser");
 
 function clipText(value, maxLength) {
@@ -191,6 +191,7 @@ async function requestOpenRouter(prompt, options = {}) {
           model,
           temperature: options.temperature ?? 0.2,
           max_tokens: options.maxTokens ?? 2500,
+          response_format: { type: "json_object" },
           messages: [
             {
               role: "user",
@@ -226,8 +227,10 @@ async function generateSkillModel(videoData, options = {}) {
     return null;
   }
   const prompt = buildExtractionPrompt(videoData, selectedChunks);
+  const extractModel = options.model || process.env.YT_SKILL_EXTRACT_MODEL;
   const content = await requestOpenRouter(prompt, {
     ...options,
+    model: extractModel,
     temperature: options.temperature ?? 0.2,
     maxTokens: options.maxTokens ?? 3500
   });
@@ -250,5 +253,9 @@ module.exports = {
   parseSkillExtractionJson,
   parseCreativeJson,
   buildPrompt,
-  buildExtractionPrompt
+  buildExtractionPrompt,
+  requestOpenRouter,
+  extractJsonObject,
+  DEFAULT_MODEL,
+  FALLBACK_MODEL
 };
