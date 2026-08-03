@@ -1,6 +1,21 @@
+# Secrets — never commit. Use .env.example as the tracked template.
 .env
+
 node_modules/
-output/
-skill*.md
 *.tgz
 npm-debug.log
+
+# Generated ingest output. Real runs write to VAULT_DIR / ARTIFACT_DIR
+# outside the repo; these patterns catch runs made with config unset.
+output/
+artifacts/
+runs/
+
+# Note naming convention: <published>__<slug-title>__<video-id>.md
+*__*__*.md
+
+# Legacy single-file skill dumps (skill-<videoid>.md)
+skill*.md
+
+# Editor/agent scratch
+.claude/settings.local.json.tmp.*
