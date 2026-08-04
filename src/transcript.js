@@ -49,12 +49,29 @@ function runCommand(command, args, options = {}) {
   });
 }
 
+const YOUTUBE_HOSTS = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "music.youtube.com",
+  "youtube-nocookie.com",
+  "www.youtube-nocookie.com",
+  "youtu.be",
+  "www.youtu.be"
+]);
+
+/**
+ * Exact hostname match. A substring test accepted attacker-controlled names
+ * such as evil-youtube.com.attacker.net, and this gate decides what gets
+ * handed to yt-dlp.
+ */
 function isYouTubeUrl(input) {
   try {
     const url = new URL(input);
-    return (
-      url.hostname.includes("youtube.com") || url.hostname.includes("youtu.be")
-    );
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return false;
+    }
+    return YOUTUBE_HOSTS.has(url.hostname.toLowerCase());
   } catch {
     return false;
   }

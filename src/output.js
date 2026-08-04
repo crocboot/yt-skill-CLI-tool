@@ -12,16 +12,51 @@ class OutputError extends Error {
 const INDEX_BEGIN = "%% BEGIN YOUTUBE INGEST %%";
 const INDEX_END = "%% END YOUTUBE INGEST %%";
 
-function extractVideoId(urlValue) {
+// Path prefixes that place the video id in the next segment. A bare first
+// segment is NOT an id — /feed/subscriptions and /@channel must not be
+// mistaken for one.
+const ID_PATH_PREFIXES = new Set(["shorts", "embed", "live", "v"]);
+
+/**
+ * Strict parse: the canonical video id, or null when the URL does not name a
+ * video. All surface forms of the same video must yield one id, because this
+ * value is the dedupe key and the note filename.
+ */
+function parseVideoId(urlValue) {
+  let url;
   try {
-    const url = new URL(urlValue);
-    if (url.hostname.includes("youtu.be")) {
-      return url.pathname.split("/").filter(Boolean)[0] || "unknown-video";
-    }
-    return url.searchParams.get("v") || "unknown-video";
+    url = new URL(urlValue);
   } catch {
-    return "unknown-video";
+    return null;
   }
+
+  const segments = url.pathname.split("/").filter(Boolean);
+
+  // youtu.be/<id> — the id is the whole path, share tags ride in the query.
+  if (url.hostname === "youtu.be" || url.hostname.endsWith(".youtu.be")) {
+    return segments[0] || null;
+  }
+
+  // /shorts/<id>, /embed/<id>, /live/<id>, /v/<id>
+  if (segments.length >= 2 && ID_PATH_PREFIXES.has(segments[0].toLowerCase())) {
+    return segments[1] || null;
+  }
+
+  // /watch?v=<id>, ignoring list / t / si and any other companion params.
+  return url.searchParams.get("v") || null;
+}
+
+/**
+ * Back-compatible wrapper. Callers that render a filename still receive a
+ * string; a null parse degrades to a sentinel rather than throwing.
+ *
+ * Known residual: two different unparseable URLs both yield "unknown-video",
+ * so they collide on the dedupe key. isYouTubeUrl() rejects non-YouTube hosts
+ * before this is reached, which makes the case narrow but not impossible
+ * (e.g. youtube.com/@channel). Prefer parseVideoId() in new code.
+ */
+function extractVideoId(urlValue) {
+  return parseVideoId(urlValue) || "unknown-video";
 }
 
 function slugify(value) {
@@ -364,6 +399,7 @@ module.exports = {
   buildOutputPlan,
   buildObsidianPlan,
   extractVideoId,
+  parseVideoId,
   slugify,
   renderCleanTranscript,
   writeOutputBundle,
