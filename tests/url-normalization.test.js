@@ -68,6 +68,27 @@ test("isYouTubeUrl rejects hostnames that merely contain a YouTube domain", () =
   assert.equal(isYouTubeUrl("https://example.com/watch?v=abc"), false);
 });
 
+// These pass only while the implementation parses with new URL() and compares
+// .hostname. Any move to string manipulation reopens all four at once.
+test("isYouTubeUrl resists the userinfo allowlist bypass", () => {
+  // hostname is evil.com; everything before @ is credentials, not host.
+  assert.equal(isYouTubeUrl("https://youtube.com@evil.com/watch?v=x"), false);
+  assert.equal(isYouTubeUrl("https://user:pass@youtube.com.evil.net/watch?v=x"), false);
+});
+
+test("isYouTubeUrl rejects a Cyrillic homograph host", () => {
+  // The 'е' is U+0435. new URL() punycodes it to xn--youtub-8of.com, which an
+  // ASCII allowlist cannot match.
+  assert.equal(isYouTubeUrl("https://youtubе.com/watch?v=x"), false);
+});
+
+test("the host gate is never laxer than the id parser", () => {
+  // A host the parser would happily read an id from must still be gated.
+  const url = "https://foo.youtu.be/JWhICz1QR8M";
+  assert.equal(parseVideoId(url), ID);
+  assert.equal(isYouTubeUrl(url), false);
+});
+
 test("isYouTubeUrl rejects non-http schemes", () => {
   assert.equal(isYouTubeUrl("file:///etc/passwd"), false);
   assert.equal(isYouTubeUrl("javascript:alert(1)"), false);
