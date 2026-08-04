@@ -1,6 +1,14 @@
 const DEFAULT_OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
-const DEFAULT_MODEL = "openai/gpt-oss-20b:free";
-const FALLBACK_MODEL = "nvidia/nemotron-3-super-120b-a12b:free";
+// Verified against GET /api/v1/models on 2026-08-04 and functionally probed
+// for strict-JSON output. Do not edit these from memory — a plausible-looking
+// but non-existent id degrades silently to the deterministic parser (F9).
+//
+// Extraction is the quality-critical, longest-context call: a 38-minute
+// transcript is the input. ultra-550b carries 1M context (vs 131k) and
+// returned strict JSON in ~4.1s against gpt-oss-20b's ~12.4s.
+const DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free";
+// Different vendor on purpose, so one provider's outage cannot fail both legs.
+const FALLBACK_MODEL = "openai/gpt-oss-20b:free";
 const { createSemanticChunks, toTimeLabel, validateSkillModel } = require("./parser");
 
 function clipText(value, maxLength) {
