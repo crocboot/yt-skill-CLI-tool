@@ -22,3 +22,7 @@ skill*.md
 
 # Editor/agent scratch
 .claude/settings.local.json.tmp.*
+
+# Generated session checkpoints (scripts/checkpoint.sh, PreCompact hook).
+# The durable record is docs/STATUS.md and docs/adr/, not these snapshots.
+docs/checkpoints/*.md
